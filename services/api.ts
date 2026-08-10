@@ -1,6 +1,22 @@
+import { Capacitor } from '@capacitor/core';
 import { Product, Transaction, FinanceRecord, StoreSettings, User } from '../types';
 
-const API_URL = `http://${window.location.hostname}:3001`;
+const PRODUCTION_API_URL = 'https://ajinformatica.moodclip.com.br/api';
+
+const isNativeApp = Capacitor.isNativePlatform();
+const isProduction = window.location.protocol === 'https:' || window.location.hostname === 'ajinformatica.moodclip.com.br';
+const isElectron = navigator.userAgent.toLowerCase().includes('electron') || window.location.protocol === 'file:';
+
+// App nativo (Capacitor/Android) roda em https://localhost, então o teste de
+// isProduction daria falso positivo e tentaria usar '/api' relativo, que não
+// existe dentro do app. Por isso o app nativo tem prioridade e usa a URL absoluta.
+export const API_URL = isNativeApp
+  ? PRODUCTION_API_URL
+  : isProduction
+    ? '/api'
+    : (isElectron
+        ? `http://localhost:3001`
+        : `http://${window.location.hostname}:3002`);
 
 export const api = {
     // ... (rest of the api methods remain the same)
@@ -63,7 +79,7 @@ export const api = {
         const res = await fetch(`${API_URL}/transactions/next-number`);
         return res.json();
     },
-    updateSale: async (id: string, data: { clientName: string, paymentMethod: string, createdAt: string, items: Transaction[], installments?: number, interval?: number }) => {
+    updateSale: async (id: string, data: { clientName: string, paymentMethod: string, createdAt: string, items: Transaction[], installments?: number, interval?: number, observation?: string }) => {
         const res = await fetch(`${API_URL}/transactions/${id}`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },

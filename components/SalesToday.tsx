@@ -35,7 +35,8 @@ const SalesToday: React.FC = () => {
     createdAt: '',
     items: [] as Transaction[],
     installments: 1,
-    interval: 30
+    interval: 30,
+    observation: ''
   });
   const [storeSettings, setStoreSettings] = useState<StoreSettings>({ 
     companyName: '', 
@@ -134,7 +135,8 @@ const SalesToday: React.FC = () => {
       createdAt: new Date(sale.createdAt).toLocaleString('sv-SE').replace(' ', 'T').slice(0, 16),
       items: JSON.parse(JSON.stringify(sale.items)), // Deep clone to avoid direct state mutation
       installments: sale.installments || 1,
-      interval: sale.interval || 30
+      interval: sale.interval || 30,
+      observation: sale.items[0]?.observation || ''
     });
     setShowEditModal(true);
   };
@@ -194,7 +196,8 @@ const SalesToday: React.FC = () => {
         createdAt: new Date(editForm.createdAt).toISOString(),
         items: editForm.items,
         installments: editForm.installments,
-        interval: editForm.interval
+        interval: editForm.interval,
+        observation: editForm.observation
       });
       setShowEditModal(false);
       fetchSales();
@@ -216,22 +219,66 @@ const SalesToday: React.FC = () => {
     const toExtenso = (num: number) => {
       const centavos = Math.round((num % 1) * 100);
       const reais = Math.floor(num);
-      const formatNumber = (n: number) => {
+
+      const formatPart = (n: number) => {
         const unidades = ['', 'UM', 'DOIS', 'TRÊS', 'QUATRO', 'CINCO', 'SEIS', 'SETE', 'OITO', 'NOVE'];
         const dez_a_dezenove = ['DEZ', 'ONZE', 'DOZE', 'TREZE', 'QUATORZE', 'QUINZE', 'DEZESSEIS', 'DEZESSETE', 'DEZOITO', 'DEZENOVE'];
         const dezenas = ['', '', 'VINTE', 'TRINTA', 'QUARENTA', 'CINQUENTA', 'SESSENTA', 'SETENTA', 'OITENTA', 'NOVENTA'];
         const centenas = ['', 'CENTO', 'DUZENTOS', 'TREZENTOS', 'QUATROCENTOS', 'QUINHENTOS', 'SEISCENTOS', 'SETECENTOS', 'OITOCENTOS', 'NOVECENTOS'];
-        if (n === 0) return 'ZERO';
+        
+        if (n === 0) return '';
         if (n === 100) return 'CEM';
+        
         let res = '';
-        if (n >= 100) { res += centenas[Math.floor(n / 100)]; n %= 100; if (n > 0) res += ' E '; }
-        if (n >= 20) { res += dezenas[Math.floor(n / 10)]; n %= 10; if (n > 0) res += ' E '; }
-        else if (n >= 10) { res += dez_a_dezenove[n - 10]; n = 0; }
-        if (n > 0) { res += unidades[n]; }
+        if (n >= 100) {
+          res += centenas[Math.floor(n / 100)];
+          n %= 100;
+          if (n > 0) res += ' E ';
+        }
+        if (n >= 20) {
+          res += dezenas[Math.floor(n / 10)];
+          n %= 10;
+          if (n > 0) res += ' E ';
+        } else if (n >= 10) {
+          res += dez_a_dezenove[n - 10];
+          n = 0;
+        }
+        if (n > 0) {
+          res += unidades[n];
+        }
         return res;
       };
-      let extenso = formatNumber(reais) + (reais === 1 ? ' REAL' : ' REAIS');
-      if (centavos > 0) extenso += ' E ' + formatNumber(centavos) + (centavos === 1 ? ' CENTAVO' : ' CENTAVOS');
+
+      const formatThousands = (n: number) => {
+        if (n === 0) return 'ZERO';
+        
+        const milhoes = Math.floor(n / 1000000);
+        n %= 1000000;
+        const milhares = Math.floor(n / 1000);
+        n %= 1000;
+        const centenas = n;
+
+        let parts = [];
+
+        if (milhoes > 0) {
+          parts.push(milhoes === 1 ? 'UM MILHÃO' : formatPart(milhoes) + ' MILHÕES');
+        }
+
+        if (milhares > 0) {
+          parts.push(milhares === 1 ? 'MIL' : formatPart(milhares) + ' MIL');
+        }
+
+        if (centenas > 0) {
+          parts.push(formatPart(centenas));
+        }
+
+        return parts.join(' E ');
+      };
+
+      let extenso = formatThousands(reais) + (reais === 1 ? ' REAL' : ' REAIS');
+      if (centavos > 0) {
+        extenso += ' E ' + formatPart(centavos) + (centavos === 1 ? ' CENTAVO' : ' CENTAVOS');
+      }
       return extenso;
     };
 
@@ -429,6 +476,12 @@ const SalesToday: React.FC = () => {
                 ${itemsHtml}
               </tbody>
             </table>
+            ${items[0].observation ? `
+              <div style="border: 2px solid #e2e8f0; border-radius: 12px; padding: 12px 15px; margin-bottom: 15px; text-align: left; line-height: 1.4; font-size: 10pt; background-color: #fbfcfe; font-family: 'Inter', sans-serif;">
+                <span style="font-size: 8pt; font-weight: 800; color: #64748b; text-transform: uppercase; display: block; margin-bottom: 3px;">Observação:</span>
+                <span style="font-weight: 700; color: #1e293b;">${items[0].observation}</span>
+              </div>
+            ` : ''}
             <div class="flex-bottom">
                <div class="pix-section">
                   <div class="label">Pagamento Via PIX (Cópia e Cola)</div>
@@ -623,7 +676,14 @@ const SalesToday: React.FC = () => {
                         <div className="w-8 h-8 bg-slate-100 dark:bg-slate-800 rounded-[10px] flex items-center justify-center text-slate-400">
                           <UserIcon size={14} />
                         </div>
-                        <span className="text-sm font-black text-slate-800 dark:text-gray-200 tracking-tight">{sale.clientName}</span>
+                        <div className="flex flex-col">
+                          <span className="text-sm font-black text-slate-800 dark:text-gray-200 tracking-tight">{sale.clientName}</span>
+                          {sale.items[0]?.observation && (
+                            <span className="text-[10px] font-bold text-indigo-500 dark:text-indigo-400 bg-indigo-500/5 dark:bg-indigo-900/20 px-2 py-0.5 rounded mt-1 w-max max-w-[200px] truncate" title={sale.items[0].observation}>
+                              Obs: {sale.items[0].observation}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </td>
                     <td className="px-6 py-5 text-xs font-bold text-slate-400">
@@ -729,6 +789,17 @@ const SalesToday: React.FC = () => {
                       className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl text-sm font-black text-slate-800 dark:text-white outline-none focus:ring-4 focus:ring-amber-500/10 transition-all"
                     />
                   </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">Observação</label>
+                  <textarea
+                    value={editForm.observation}
+                    onChange={(e) => setEditForm({ ...editForm, observation: e.target.value })}
+                    rows={2}
+                    className="w-full px-5 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl text-sm font-bold text-slate-800 dark:text-white outline-none focus:ring-4 focus:ring-amber-500/10 transition-all resize-none placeholder:text-slate-300"
+                    placeholder="Adicione observações sobre a venda..."
+                  />
                 </div>
 
                 <div className="space-y-4">
@@ -896,6 +967,13 @@ const SalesToday: React.FC = () => {
                     </p>
                   </div>
                 </div>
+
+                {selectedSale[0].observation && (
+                  <div className="mb-6 p-4 bg-indigo-600/5 dark:bg-indigo-900/10 border border-indigo-500/10 rounded-2xl">
+                    <p className="text-[10px] font-black text-indigo-500 uppercase tracking-widest mb-1">Observação</p>
+                    <p className="text-sm font-bold text-slate-700 dark:text-gray-200">{selectedSale[0].observation}</p>
+                  </div>
+                )}
 
                 <div className="space-y-3">
                   <div className="px-4 py-2 bg-slate-50 dark:bg-slate-950 rounded-xl grid grid-cols-12 text-[9px] font-black text-slate-400 uppercase tracking-widest border border-slate-100 dark:border-white/5">

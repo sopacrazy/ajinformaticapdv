@@ -51,6 +51,8 @@ const POS: React.FC<POSProps> = ({ showValues }) => {
   const [osNumberInProgress, setOsNumberInProgress] = useState<string | null>(null);
   const [boletoInstallments, setBoletoInstallments] = useState('1');
   const [boletoInterval, setBoletoInterval] = useState('30');
+  const [observation, setObservation] = useState('');
+  const [mobilePanel, setMobilePanel] = useState<'CART' | 'CHECKOUT'>('CART');
 
   useEffect(() => {
     api.getProducts().then(setProducts);
@@ -167,6 +169,7 @@ const POS: React.FC<POSProps> = ({ showValues }) => {
             createdAt: new Date().toISOString(),
             installments: paymentMethod === PaymentMethod.BOLETO ? parseInt(boletoInstallments) : 1,
             interval: paymentMethod === PaymentMethod.BOLETO ? parseInt(boletoInterval) : 0,
+            observation,
         };
     });
     await api.addTransaction(transactions);
@@ -176,6 +179,7 @@ const POS: React.FC<POSProps> = ({ showValues }) => {
     setCart([]);
     setAmountPaid(0);
     setDiscount(0);
+    setObservation('');
     setOsNumberInProgress(null);
     setShowSuccess(true);
     api.getProducts().then(setProducts);
@@ -199,6 +203,7 @@ const POS: React.FC<POSProps> = ({ showValues }) => {
     };
     setCart([osItem]);
     setClientName(os.client_name);
+    setObservation(os.notes || '');
     setOsNumberInProgress(os.number);
     setPosTab('VENDAS');
   };
@@ -206,7 +211,7 @@ const POS: React.FC<POSProps> = ({ showValues }) => {
   return (
     <div className="flex flex-col gap-3 h-[calc(100vh-7rem)] max-w-[1780px] mx-auto animate-in fade-in slide-in-from-bottom-2 duration-500 overflow-hidden">
       {/* Header & Tabs */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 px-1">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1">
         <div className="flex gap-1.5 p-1 glass rounded-xl w-fit border border-white/10 shadow-sm">
           {[
             { id: 'VENDAS', label: 'Caixa Vendas' },
@@ -230,9 +235,10 @@ const POS: React.FC<POSProps> = ({ showValues }) => {
 
       <div className="flex-1 overflow-hidden min-h-0">
         {posTab === 'VENDAS' ? (
+          <>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 h-full min-h-0">
             {/* Main Area: Search & Cart */}
-            <div className="lg:col-span-8 flex flex-col gap-3 min-h-0">
+            <div className={`lg:col-span-8 flex-col gap-3 min-h-0 ${mobilePanel === 'CART' ? 'flex' : 'hidden lg:flex'}`}>
               {/* Search Bar */}
               <div className="relative group">
                 <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500 transition-all" size={20} />
@@ -291,61 +297,61 @@ const POS: React.FC<POSProps> = ({ showValues }) => {
                   </div>
                 </div>
                 
-                <div className="flex-1 overflow-y-auto custom-scrollbar px-4 py-3 space-y-2.5 min-h-0">
+                <div className="flex-1 overflow-y-auto custom-scrollbar px-3 sm:px-4 py-3 space-y-2.5 min-h-0 pb-[110px] lg:pb-3">
                   {cart.length > 0 ? (
                     <div className="space-y-2.5 animate-in fade-in duration-300">
                       {cart.map((item) => (
-                        <div key={item.id} className="flex items-center justify-between p-4 bg-white/20 dark:bg-slate-900/30 rounded-2xl border border-white/5 hover:border-indigo-500/20 transition-all group relative">
-                          <div className="flex items-center gap-4 flex-1 min-w-0">
+                        <div key={item.id} className="flex flex-col sm:flex-row sm:items-center p-3 sm:p-4 bg-white/20 dark:bg-slate-900/30 rounded-2xl border border-white/5 hover:border-indigo-500/20 transition-all group">
+                          {/* Row 1: image + name + price + remove */}
+                          <div className="flex items-center gap-3 flex-1 min-w-0">
                             <div className="relative shrink-0">
-                              <div className="w-16 h-16 bg-slate-100 dark:bg-slate-800 rounded-2xl flex items-center justify-center overflow-hidden border border-white/10 shadow-sm transition-transform group-hover:scale-105">
+                              <div className="w-11 h-11 sm:w-16 sm:h-16 bg-slate-100 dark:bg-slate-800 rounded-xl sm:rounded-2xl flex items-center justify-center overflow-hidden border border-white/10 shadow-sm">
                                 {item.imageUrl ? (
                                   <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" />
                                 ) : (
-                                  <ShoppingCart size={24} className="text-slate-300" />
+                                  <ShoppingCart size={18} className="text-slate-300" />
                                 )}
                               </div>
-                              <div className="absolute -top-2 -right-2 w-7 h-7 bg-indigo-600 text-white rounded-lg flex items-center justify-center font-black text-xs shadow-lg border-2 border-white dark:border-slate-900">
+                              <div className="absolute -top-1.5 -right-1.5 w-5 h-5 sm:w-7 sm:h-7 bg-indigo-600 text-white rounded-md sm:rounded-lg flex items-center justify-center font-black text-[9px] sm:text-xs shadow-lg border-2 border-white dark:border-slate-900">
                                 {item.quantity}
                               </div>
                             </div>
                             <div className="flex-1 min-w-0">
-                              <p className="font-black text-sm text-slate-800 dark:text-gray-100 truncate tracking-tight">{item.name}</p>
-                              <div className="flex items-center gap-3">
-                                <span className="text-[10px] font-black bg-slate-200 dark:bg-slate-800 text-slate-500 px-2 py-0.5 rounded-md uppercase">{item.barcode}</span>
-                                <span className="text-xs font-bold text-slate-400 uppercase tracking-widest opacity-60">U: {formatCurrency(item.salePrice)}</span>
+                              <p className="font-black text-sm text-slate-800 dark:text-gray-100 truncate tracking-tight leading-tight">{item.name}</p>
+                              <p className="text-[10px] font-bold text-slate-400 hidden sm:block">Un: {formatCurrency(item.salePrice)}</p>
+                              {/* Mobile: show total inline */}
+                              <p className="text-base font-black text-indigo-600 sm:hidden">{formatCurrency((item.salePrice - (item.discountPerItem || 0)) * item.quantity)}</p>
+                            </div>
+                            {/* Desktop: total + remove in right column */}
+                            <div className="hidden sm:flex items-center gap-6 shrink-0">
+                              <div className="text-right flex flex-col items-end gap-1">
+                                <div className="flex items-center gap-2 bg-rose-500/5 px-2 py-1 rounded-lg border border-rose-500/10">
+                                  <span className="text-[9px] font-black text-rose-500 uppercase">Desc/Un:</span>
+                                  <input type="number" className="w-16 bg-transparent text-right font-black text-xs text-rose-500 outline-none" value={item.discountPerItem || ''} placeholder="0,00" onChange={e => updateItemDiscount(item.id, parseFloat(e.target.value) || 0)} />
+                                </div>
+                                <p className="text-lg font-black text-indigo-600 tracking-tighter">{formatCurrency((item.salePrice - (item.discountPerItem || 0)) * item.quantity)}</p>
                               </div>
+                              <button onClick={() => removeFromCart(item.id)} className="p-2 text-slate-300 hover:text-rose-500 transition-all rounded-lg hover:bg-rose-500/10"><X size={16} /></button>
                             </div>
                           </div>
-
-                          <div className="flex items-center gap-8 shrink-0">
-                            <div className="flex items-center bg-white/40 dark:bg-slate-950/40 p-1 rounded-xl border border-white/5">
-                              <button onClick={() => updateQuantity(item.id, -1)} className="p-2 hover:bg-indigo-600 hover:text-white rounded-lg transition-all">
-                                <Minus size={12} />
-                              </button>
-                              <span className="w-10 text-center font-black text-base text-slate-800 dark:text-white">{item.quantity}</span>
-                              <button onClick={() => updateQuantity(item.id, 1)} className="p-2 hover:bg-indigo-600 hover:text-white rounded-lg transition-all">
-                                <Plus size={12} />
-                              </button>
+                          {/* Row 2 (mobile only): qty controls + discount + remove */}
+                          <div className="flex items-center gap-2 mt-2 sm:hidden pl-14">
+                            <div className="flex items-center bg-white/40 dark:bg-slate-950/40 p-0.5 rounded-lg border border-white/5">
+                              <button onClick={() => updateQuantity(item.id, -1)} className="p-1.5 hover:bg-indigo-600 hover:text-white rounded-md transition-all"><Minus size={11} /></button>
+                              <span className="w-8 text-center font-black text-sm text-slate-800 dark:text-white">{item.quantity}</span>
+                              <button onClick={() => updateQuantity(item.id, 1)} className="p-1.5 hover:bg-indigo-600 hover:text-white rounded-md transition-all"><Plus size={11} /></button>
                             </div>
-                            
-                           <div className="text-right min-w-[150px] flex flex-col items-end gap-1">
-                              <div className="flex items-center gap-2 bg-rose-500/5 px-2 py-1 rounded-lg border border-rose-500/10">
-                                <span className="text-[9px] font-black text-rose-500 uppercase">Desc/Un:</span>
-                                <input 
-                                  type="number"
-                                  className="w-16 bg-transparent text-right font-black text-xs text-rose-500 outline-none"
-                                  value={item.discountPerItem || ''}
-                                  placeholder="0,00"
-                                  onChange={(e) => updateItemDiscount(item.id, parseFloat(e.target.value) || 0)}
-                                />
-                              </div>
-                              <p className="text-lg font-black text-indigo-600 tracking-tighter">{formatCurrency((item.salePrice - (item.discountPerItem || 0)) * item.quantity)}</p>
+                            <div className="flex items-center gap-1 bg-rose-500/5 px-2 py-1 rounded-lg border border-rose-500/10 flex-1">
+                              <span className="text-[9px] font-black text-rose-500 uppercase shrink-0">Desc:</span>
+                              <input type="number" className="w-full bg-transparent text-right font-black text-xs text-rose-500 outline-none" value={item.discountPerItem || ''} placeholder="0" onChange={e => updateItemDiscount(item.id, parseFloat(e.target.value) || 0)} />
                             </div>
-
-                            <button onClick={() => removeFromCart(item.id)} className="p-2 text-slate-300 hover:text-rose-500 transition-all rounded-lg hover:bg-rose-500/10">
-                              <X size={16} />
-                            </button>
+                            <button onClick={() => removeFromCart(item.id)} className="p-2 text-slate-300 hover:text-rose-500 transition-all rounded-lg hover:bg-rose-500/10 shrink-0"><X size={14} /></button>
+                          </div>
+                          {/* Desktop qty controls (in right col) */}
+                          <div className="hidden sm:flex items-center bg-white/40 dark:bg-slate-950/40 p-1 rounded-xl border border-white/5 ml-4">
+                            <button onClick={() => updateQuantity(item.id, -1)} className="p-2 hover:bg-indigo-600 hover:text-white rounded-lg transition-all"><Minus size={12} /></button>
+                            <span className="w-10 text-center font-black text-base text-slate-800 dark:text-white">{item.quantity}</span>
+                            <button onClick={() => updateQuantity(item.id, 1)} className="p-2 hover:bg-indigo-600 hover:text-white rounded-lg transition-all"><Plus size={12} /></button>
                           </div>
                         </div>
                       ))}
@@ -369,8 +375,12 @@ const POS: React.FC<POSProps> = ({ showValues }) => {
             </div>
 
             {/* Right Sidebar: Payment & Checkout */}
-            <div className="lg:col-span-4 flex flex-col min-h-0 bg-white/10 dark:bg-slate-900/20 rounded-3xl border border-white/5 p-5 shadow-2xl relative overflow-hidden h-full">
-              <div className="flex flex-col gap-4 h-full">
+            <div className={`lg:col-span-4 flex-col min-h-0 bg-white/10 dark:bg-slate-900/20 rounded-3xl border border-white/5 p-4 sm:p-5 shadow-2xl relative overflow-hidden h-full ${mobilePanel === 'CHECKOUT' ? 'flex' : 'hidden lg:flex'}`}>
+              {/* Mobile back button */}
+              <button onClick={() => setMobilePanel('CART')} className="lg:hidden flex items-center gap-1.5 mb-3 text-indigo-600 font-black text-sm">
+                <span>←</span> <span>Carrinho</span>
+              </button>
+              <div className="flex flex-col gap-4 h-full overflow-y-auto">
                 <div className="flex justify-between items-center">
                   <div>
                     <h3 className="text-xl font-black text-slate-800 dark:text-white tracking-tighter uppercase">Check-out</h3>
@@ -418,6 +428,21 @@ const POS: React.FC<POSProps> = ({ showValues }) => {
                       </div>
                     )}
                   </div>
+                </div>
+
+                {/* Observation / Notes */}
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 px-1">
+                    <FileText size={12} className="text-indigo-500" />
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Observação:</label>
+                  </div>
+                  <textarea 
+                    placeholder="Adicione observações sobre a venda aqui..."
+                    rows={2}
+                    className="w-full px-4 py-2.5 bg-white/40 dark:bg-slate-950/40 border border-white/10 rounded-2xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500/20 placeholder:text-slate-300 resize-none text-slate-800 dark:text-white"
+                    value={observation}
+                    onChange={e => setObservation(e.target.value)}
+                  />
                 </div>
 
                 {/* Payment Methods Grid */}
@@ -555,6 +580,23 @@ const POS: React.FC<POSProps> = ({ showValues }) => {
               </div>
             </div>
           </div>
+          {/* Mobile sticky bottom bar — only visible on mobile when cart panel is showing */}
+          {mobilePanel === 'CART' && (
+            <div className="lg:hidden fixed bottom-10 left-0 right-0 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700 px-4 py-3 flex items-center justify-between z-[80] shadow-2xl">
+              <div>
+                <p className="text-xs text-slate-400 font-bold">{cart.length} item(s)</p>
+                <p className="text-xl font-black text-indigo-600">{formatCurrency(finalTotal)}</p>
+              </div>
+              <button
+                onClick={() => setMobilePanel('CHECKOUT')}
+                disabled={cart.length === 0}
+                className="px-6 py-3 bg-indigo-600 text-white rounded-2xl font-black text-sm disabled:opacity-40 active:scale-95 transition-all"
+              >
+                Checkout →
+              </button>
+            </div>
+          )}
+          </>
         ) : (
           <div className="h-full glass-card rounded-3xl overflow-hidden flex flex-col border border-white/5 animate-in fade-in duration-300">
              <div className="px-6 py-4 border-b border-white/5 bg-indigo-600/5 flex items-center justify-between">

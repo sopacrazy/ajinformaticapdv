@@ -47,3 +47,15 @@ debug_*.cjs
 investigate_*.cjs
 db_supabase_new.cjs
 scratch/
+
+# Electron build output
+release/
+
+# Android (Capacitor) build artifacts - o projeto android/ em si é versionado
+android/local.properties
+android/.gradle/
+android/app/build/
+android/build/
+android/capacitor-cordova-android-plugins/build/
+*.apk
+*.aab

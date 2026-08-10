@@ -164,8 +164,142 @@ const MaterialShipment: React.FC = () => {
     }
   };
 
+  const printMultiPageShipment = (items: any[]) => {
+    const clientName = selectedShipment?.client_name || selectedClient?.name || 'N/A';
+    const protocolId = selectedShipment?.id || shipmentId;
+    const createdAt = selectedShipment?.created_at || new Date().toISOString();
+    const shipmentNotes = selectedShipment?.notes || notes || '';
+    const totalValue = selectedShipment?.total ?? calculateTotal();
+
+    const logoHtml = settings.logoUrl && !settings.logoUrl.startsWith('icon:')
+      ? `<img src="${settings.logoUrl}" style="max-height:50px;object-fit:contain;" />`
+      : `<div style="font-size:14px;font-weight:900;color:#4f46e5;text-transform:uppercase;">${settings.companyName || 'Empresa'}</div>`;
+
+    const dateStr = new Date(createdAt).toLocaleDateString('pt-BR');
+    const timeStr = new Date(createdAt).toLocaleTimeString('pt-BR');
+
+    const buildRows1 = () => items.map((item: any) => {
+      const uPrice = useSalePrice ? (item.sale_price || item.salePrice || 0) : (item.unit_price || item.costPrice || 0);
+      return `<tr>
+        <td>${item.name}</td>
+        <td style="text-align:center;">${item.quantity}</td>
+        ${showValuesInPrint ? `<td style="text-align:right;">R$ ${uPrice.toFixed(2)}</td><td style="text-align:right;font-weight:800;">R$ ${(item.quantity * uPrice).toFixed(2)}</td>` : ''}
+      </tr>`;
+    }).join('');
+
+    const buildRows2 = () => items.map((item: any) => {
+      const uPrice = useSalePrice ? (item.sale_price || item.salePrice || 0) : (item.unit_price || item.costPrice || 0);
+      return `<tr>
+        <td>${item.name}</td>
+        <td style="text-align:center;">${item.quantity}</td>
+        ${showValuesInPrint ? `<td style="text-align:right;font-weight:800;">R$ ${(item.quantity * uPrice).toFixed(2)}</td>` : ''}
+      </tr>`;
+    }).join('');
+
+    const totalHtml = showValuesInPrint
+      ? `<div style="text-align:right;margin-top:8px;"><span style="font-size:8pt;font-weight:900;color:#64748b;text-transform:uppercase;display:block;margin-bottom:2px;">Total Geral</span><span style="font-size:18pt;font-weight:900;color:#1e293b;">R$ ${totalValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span></div>`
+      : '';
+
+    const obsHtml = shipmentNotes
+      ? `<div style="background:#f8fafc;border-radius:6px;padding:6px 10px;margin-bottom:4mm;"><div style="font-size:7pt;font-weight:900;color:#94a3b8;text-transform:uppercase;margin-bottom:2px;">Observações</div><div style="font-size:8.5pt;font-weight:600;color:#475569;font-style:italic;white-space:pre-wrap;">${shipmentNotes}</div></div>`
+      : '';
+
+    const obsInternalHtml = shipmentNotes
+      ? `<div style="background:#f8fafc;border-radius:6px;padding:6px 10px;margin-bottom:4mm;"><div style="font-size:7pt;font-weight:900;color:#94a3b8;text-transform:uppercase;margin-bottom:2px;">Observações Internas</div><div style="font-size:8.5pt;font-weight:600;color:#475569;font-style:italic;">${shipmentNotes}</div></div>`
+      : '';
+
+    const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
+      *{box-sizing:border-box;margin:0;padding:0;}
+      body{font-family:Arial,sans-serif;font-size:10pt;background:white;color:#1e293b;}
+      .page{width:210mm;min-height:297mm;padding:10mm 15mm;box-sizing:border-box;display:flex;flex-direction:column;break-after:page;page-break-after:always;}
+      .page:last-child{break-after:auto;page-break-after:auto;}
+      .header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4mm;padding-bottom:3mm;border-bottom:1px solid #e2e8f0;}
+      .via-tag{font-size:7.5pt;font-weight:900;color:#4f46e5;text-transform:uppercase;letter-spacing:0.1em;display:block;margin-bottom:3mm;}
+      .client-box{background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:6px 10px;margin-bottom:4mm;display:flex;justify-content:space-between;align-items:flex-start;}
+      .client-name{font-size:10pt;font-weight:900;text-transform:uppercase;}
+      .client-sub{font-size:7.5pt;font-weight:700;color:#94a3b8;text-transform:uppercase;margin-top:1px;}
+      .label{font-size:7.5pt;font-weight:800;color:#64748b;text-transform:uppercase;}
+      .value{font-size:9pt;font-weight:700;}
+      table{width:100%;border-collapse:collapse;margin-bottom:3mm;}
+      th{font-size:7.5pt;font-weight:900;text-transform:uppercase;color:#94a3b8;border-bottom:1.5px solid #334155;padding:6px 4px;}
+      td{font-size:9pt;font-weight:600;color:#334155;border-bottom:1px solid #f1f5f9;padding:10px 4px;}
+      .signatures{margin-top:auto;padding-top:8mm;display:grid;grid-template-columns:1fr 1fr;gap:10mm;}
+      .sig-block{border-top:1px solid #334155;padding-top:4px;text-align:center;font-size:7.5pt;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;}
+      @media print{@page{size:A4;margin:0;}body{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}}
+    </style></head><body>
+
+    <div class="page">
+      <span class="via-tag">1ª Via — Cliente</span>
+      <div class="header">
+        <div>${logoHtml}</div>
+        <div style="text-align:right;"><div class="label">Data da Saída</div><div class="value">${dateStr} ${timeStr}</div></div>
+      </div>
+      <div class="client-box">
+        <div>
+          <div class="client-name">${clientName}</div>
+          ${shipmentNotes ? `<div class="client-sub">Contém Observações</div>` : ''}
+          <div class="client-sub">Protocolo: ${protocolId}</div>
+        </div>
+        <div style="text-align:right;"><div class="label">Data/Hora</div><div class="value">${dateStr}, ${timeStr}</div></div>
+      </div>
+      <table>
+        <thead><tr>
+          <th style="text-align:left;">Produto</th>
+          <th style="text-align:center;">Quant.</th>
+          ${showValuesInPrint ? '<th style="text-align:right;">Valor un.</th><th style="text-align:right;">Total</th>' : ''}
+        </tr></thead>
+        <tbody>${buildRows1()}</tbody>
+      </table>
+      ${obsHtml}
+      ${totalHtml}
+      <div class="signatures">
+        <div class="sig-block">Recebimento / Empresa<br/><br/>DATA: ___/___/___</div>
+        <div class="sig-block">Aj Informatica</div>
+      </div>
+    </div>
+
+    <div class="page">
+      <span class="via-tag">2ª Via — Empresa</span>
+      <div class="header">
+        <div>${logoHtml}</div>
+        <div style="text-align:right;"><div class="label">Protocolo de Saída</div><div class="value">${protocolId}</div></div>
+      </div>
+      <div class="client-box">
+        <div>
+          <div class="client-name">${clientName}</div>
+          <div class="client-sub">Protocolo: ${protocolId}</div>
+        </div>
+      </div>
+      <table>
+        <thead><tr>
+          <th style="text-align:left;">Produto</th>
+          <th style="text-align:center;">Quant.</th>
+          ${showValuesInPrint ? '<th style="text-align:right;">Total</th>' : ''}
+        </tr></thead>
+        <tbody>${buildRows2()}</tbody>
+      </table>
+      ${obsInternalHtml}
+      ${totalHtml}
+      <div class="signatures">
+        <div class="sig-block">Recebimento / Empresa<br/><br/>DATA: ___/___/___</div>
+        <div class="sig-block">Aj Informatica</div>
+      </div>
+    </div>
+
+    <script>window.onload=()=>{window.print();setTimeout(()=>window.close(),400);}</script>
+    </body></html>`;
+
+    const win = window.open('', '_blank', 'width=820,height=900');
+    if (win) { win.document.write(html); win.document.close(); win.focus(); }
+  };
+
   const handlePrint = () => {
-    window.print();
+    const items = selectedShipment?.items || cart || [];
+    if (items.length > 5) {
+      printMultiPageShipment(items);
+    } else {
+      window.print();
+    }
   };
 
   return (
@@ -763,12 +897,11 @@ const MaterialShipment: React.FC = () => {
             
             <style>{`
               @media print {
-                @page { 
-                  size: A4; 
-                  margin: 0; 
+                @page {
+                  size: A4;
+                  margin: 0;
                 }
-                
-                /* Reset absoluto para evitar interferência do index.css */
+
                 html, body, #root {
                   margin: 0 !important;
                   padding: 0 !important;
@@ -777,7 +910,7 @@ const MaterialShipment: React.FC = () => {
                   visibility: hidden !important;
                   background: white !important;
                 }
-                
+
                 .print-section {
                   visibility: visible !important;
                   position: absolute !important;
@@ -798,7 +931,7 @@ const MaterialShipment: React.FC = () => {
                 }
 
                 .print-via {
-                  height: 148.5mm !important; 
+                  height: 148.5mm !important;
                   width: 210mm !important;
                   padding: 10mm 15mm !important;
                   box-sizing: border-box !important;
@@ -822,8 +955,8 @@ const MaterialShipment: React.FC = () => {
                   z-index: 100 !important;
                 }
 
-                .no-print, button, .shrink-0, .no-print-global { 
-                  display: none !important; 
+                .no-print, button, .shrink-0, .no-print-global {
+                  display: none !important;
                 }
               }
             `}</style>
@@ -831,7 +964,7 @@ const MaterialShipment: React.FC = () => {
         </div>
       )}
 
-      <ConfirmModal 
+      <ConfirmModal
         isOpen={confirmDeleteModal.show}
         onClose={() => setConfirmDeleteModal({ show: false, id: null })}
         onConfirm={confirmDelete}

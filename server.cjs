@@ -4,7 +4,7 @@ const db = require('./db.cjs');
 const { supabase } = db;
 
 const app = express();
-const PORT = 3001;
+const PORT = process.env.PORT || 3002;
 
 app.use(cors());
 app.use(express.json({ limit: '50mb' }));
@@ -240,6 +240,7 @@ app.post('/transactions', async (req, res) => {
                     os_number: t.osNumber || null,
                     created_at: t.createdAt || getLocalDate(),
                     discount: t.discount || 0,
+                    observation: t.observation || null,
                     is_deleted: 0
                 });
             if (errTX) throw errTX;
@@ -350,7 +351,8 @@ app.get('/transactions', async (req, res) => {
             paymentMethod: t.payment_method,
             clientName: t.client_name,
             osNumber: t.os_number,
-            createdAt: t.created_at
+            createdAt: t.created_at,
+            observation: t.observation
         })));
     } catch (err) {
         res.status(500).json({ error: err.message });
@@ -374,7 +376,8 @@ app.get('/transactions/sale/:saleId', async (req, res) => {
             paymentMethod: t.payment_method,
             clientName: t.client_name,
             osNumber: t.os_number,
-            createdAt: t.created_at
+            createdAt: t.created_at,
+            observation: t.observation
         })));
     } catch (err) {
         res.status(500).json({ error: err.message });
@@ -407,7 +410,7 @@ app.get('/transactions/next-number', async (req, res) => {
 });
 app.put('/transactions/:id', async (req, res) => {
     const { id } = req.params;
-    const { clientName, paymentMethod, createdAt, items, installments, interval } = req.body;
+    const { clientName, paymentMethod, createdAt, items, installments, interval, observation } = req.body;
     try {
         // 1. Fetch old items for restoration
         const { data: oldItems } = await supabase.from('transactions')
@@ -445,6 +448,7 @@ app.put('/transactions/:id', async (req, res) => {
                 client_name: clientName,
                 created_at: createdAt,
                 discount: t.discount || 0,
+                observation: observation || t.observation || null,
                 is_deleted: 0
             });
 
@@ -522,7 +526,7 @@ app.get('/finance', async (req, res) => {
             description: f.description,
             amount: f.amount,
             status: f.status,
-            dueDate: f.due_date,
+            dueDate: f.due_date ? (f.due_date instanceof Date ? f.due_date.toISOString() : String(f.due_date)).substring(0, 10) : null,
             createdAt: f.created_at,
             paymentMethod: f.payment_method,
             transactionId: f.transaction_id,
@@ -1169,6 +1173,28 @@ app.patch('/service-orders/:id/status', async (req, res) => {
     }
 });
 
+app.patch('/service-orders/:id/obs', async (req, res) => {
+    const { obs } = req.body;
+    try {
+        const { error } = await supabase.from('service_orders').update({ notes: obs, updated_at: getLocalDate() }).eq('id', req.params.id);
+        if (error) throw error;
+        res.json({ success: true });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+app.patch('/transactions/:id/obs', async (req, res) => {
+    const { obs } = req.body;
+    try {
+        const { error } = await supabase.from('transactions').update({ observation: obs }).eq('id', req.params.id);
+        if (error) throw error;
+        res.json({ success: true });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
 app.delete('/service-orders/:id', async (req, res) => {
     try {
         await supabase.from('service_orders').update({ is_deleted: 1 }).eq('id', req.params.id);
@@ -1449,9 +1475,9 @@ app.get('/reports/client-movement', async (req, res) => {
     if (!clientName) return res.status(400).json({ error: 'Client name required' });
 
     try {
-        let qSales = supabase.from('transactions').select('id, product_name, quantity, total, created_at, type, payment_method, unit_price').ilike('client_name', clientName.trim()).eq('type', 'SALE').eq('is_deleted', 0);
+        let qSales = supabase.from('transactions').select('id, product_name, quantity, total, created_at, type, payment_method, unit_price, observation').ilike('client_name', clientName.trim()).eq('type', 'SALE').eq('is_deleted', 0);
         let qShipments = supabase.from('material_shipments').select('id, notes, total, created_at, items').ilike('client_name', clientName.trim()).eq('is_deleted', 0);
-        let qOS = supabase.from('service_orders').select('number, equipment, problem_description, service_description, technician, parts_used, labor_cost, parts_cost, total_cost, status, created_at').ilike('client_name', clientName.trim()).eq('is_deleted', 0);
+        let qOS = supabase.from('service_orders').select('id, number, client_name, client_phone, client_cpf, client_address, equipment, brand, model, serial_number, problem_description, service_description, technician, parts_used, labor_cost, parts_cost, discount, total_cost, status, notes, delivery_date, updated_at, created_at').ilike('client_name', clientName.trim()).eq('is_deleted', 0);
 
         if (startDate && endDate) {
             const start = `${startDate}T00:00:00`;
@@ -1489,6 +1515,7 @@ app.get('/reports/client-movement', async (req, res) => {
             ...o,
             source: 'OS',
             id: `OS-${o.number}`,
+            os_db_id: o.id,
             product_name: `${o.equipment} - ${o.service_description || o.problem_description || 'N/A'}`,
             quantity: 1,
             total: o.total_cost,

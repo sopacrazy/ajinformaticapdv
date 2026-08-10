@@ -63,6 +63,7 @@ export interface Transaction {
   installments?: number;
   interval?: number;
   discount?: number;
+  observation?: string;
 }
 
 export interface FinanceRecord {

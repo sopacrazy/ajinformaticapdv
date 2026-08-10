@@ -38,6 +38,7 @@ interface LayoutProps {
 
 const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab, onLogout, user }) => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [settings, setSettings] = useState<StoreSettings>({ companyName: '', logoUrl: '' });
   const [runTour, setRunTour] = useState(false);
   const [darkMode, setDarkMode] = useState(() => {
@@ -133,11 +134,24 @@ const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab, onLo
   return (
     <div className={`min-h-screen flex transition-colors duration-500 ${darkMode ? 'bg-slate-950 text-slate-100' : 'bg-[#F8FAFC] text-slate-800'} print:bg-white print:block`}>
 
+      {/* Backdrop mobile */}
+      {isMobileSidebarOpen && (
+        <div
+          className="lg:hidden fixed inset-0 bg-black/40 backdrop-blur-sm z-[99]"
+          onClick={() => setIsMobileSidebarOpen(false)}
+        />
+      )}
+
       {/* Sidebar */}
-      <aside 
+      <aside
         className={`${
           isSidebarOpen ? 'w-72' : 'w-24'
-        } bg-white dark:bg-slate-900 border-r border-slate-200/60 dark:border-slate-800/60 transition-all duration-500 ease-[cubic-bezier(0.4,0,0.2,1)] sticky top-0 h-screen z-50 flex flex-col shadow-[20px_0_40px_-15px_rgba(0,0,0,0.03)] dark:shadow-none print:hidden`}
+        } fixed lg:sticky top-0 h-screen z-[100] flex flex-col
+        bg-white dark:bg-slate-900 border-r border-slate-200/60 dark:border-slate-800/60
+        shadow-[20px_0_40px_-15px_rgba(0,0,0,0.03)] dark:shadow-none
+        transition-all duration-500 ease-[cubic-bezier(0.4,0,0.2,1)]
+        ${isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
+        print:hidden`}
       >
         {/* Branding Area */}
         <div className={`p-4 flex flex-col items-center ${isSidebarOpen ? 'justify-center gap-2' : 'justify-center'} min-h-[110px] relative border-b border-slate-100 dark:border-slate-800/60 mb-2`}>
@@ -232,7 +246,7 @@ const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab, onLo
                       {item.subItems.map(sub => (
                         <button
                           key={sub.id}
-                          onClick={() => setActiveTab(sub.id)}
+                          onClick={() => { setActiveTab(sub.id); setIsMobileSidebarOpen(false); }}
                           className={`w-full flex items-center p-3 rounded-xl transition-all duration-300 ${
                             activeTab === sub.id 
                             ? 'text-indigo-600 dark:text-indigo-400 font-black' 
@@ -248,7 +262,7 @@ const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab, onLo
                 </div>
               ) : (
                 <button
-                  onClick={() => setActiveTab(item.id)}
+                  onClick={() => { setActiveTab(item.id); setIsMobileSidebarOpen(false); }}
                   className={`w-full flex items-center p-3.5 rounded-2xl transition-all duration-300 group relative overflow-hidden ${
                     activeTab === item.id 
                     ? 'bg-indigo-600 dark:bg-indigo-500 text-white shadow-xl shadow-indigo-600/20 active:scale-[0.98]' 
@@ -340,20 +354,27 @@ const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab, onLo
       {/* Main Content */}
       <main className="flex-1 flex flex-col h-screen overflow-hidden relative">
         {/* Top Floating Header */}
-        <header className="h-24 flex items-center justify-between px-10 shrink-0 relative z-10 bg-transparent no-print print:hidden">
-          <div className="flex flex-col ml-4">
-            <h2 className="text-2xl font-black text-slate-800 dark:text-white tracking-tight animate-in fade-in slide-in-from-top-4 duration-500">
+        <header className="h-20 lg:h-24 flex items-center justify-between px-4 lg:px-10 shrink-0 relative z-10 bg-transparent no-print print:hidden">
+          {/* Hambúrguer mobile */}
+          <button
+            onClick={() => setIsMobileSidebarOpen(true)}
+            className="lg:hidden p-2.5 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all mr-2 shrink-0"
+            aria-label="Abrir menu"
+          >
+            <Menu size={22} />
+          </button>
+
+          <div className="flex flex-col ml-1 lg:ml-4 min-w-0">
+            <h2 className="text-xl lg:text-2xl font-black text-slate-800 dark:text-white tracking-tight animate-in fade-in slide-in-from-top-4 duration-500 truncate">
               {(() => {
                 const flatItems = menuItems.flatMap(i => i.subItems ? [i, ...i.subItems] : [i]);
                 return flatItems.find(i => i.id === activeTab)?.label || 'Acesso Restrito';
               })()}
             </h2>
-            <p className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest animate-in fade-in slide-in-from-top-4 duration-700">
+            <p className="text-[10px] lg:text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest animate-in fade-in slide-in-from-top-4 duration-700 hidden sm:block">
               Sistema ERP &bull; Operação em tempo real
             </p>
           </div>
-
-
         </header>
 
         <section className="flex-1 overflow-y-auto custom-scrollbar p-0 md:px-8 pb-8 relative z-[20]">

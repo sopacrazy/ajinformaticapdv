@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Wifi, WifiOff, Database, Server, Activity } from 'lucide-react';
+import { API_URL } from '../services/api';
 
 const StatusBar: React.FC = () => {
   const [isOnline, setIsOnline] = useState(navigator.onLine);
@@ -13,7 +14,7 @@ const StatusBar: React.FC = () => {
 
     const checkDb = async () => {
       try {
-        const response = await fetch(`http://${window.location.hostname}:3001/settings`);
+        const response = await fetch(`${API_URL}/settings`);
         setDbConnected(response.ok);
       } catch {
         setDbConnected(false);

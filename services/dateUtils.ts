@@ -5,18 +5,16 @@
  */
 export const formatLocalDate = (dateStr: string): string => {
   if (!dateStr) return 'N/A';
-  
-  // If it's just a date YYYY-MM-DD
-  if (dateStr.length === 10) {
-    const [year, month, day] = dateStr.split('-').map(Number);
-    return `${day.toString().padStart(2, '0')}/${month.toString().padStart(2, '0')}/${year}`;
-  }
-  
-  // If it's a full ISO string YYYY-MM-DDTHH:mm:ss...
-  const date = new Date(dateStr);
-  if (isNaN(date.getTime())) return dateStr;
+  const s = String(dateStr);
 
-  // Formatar especificamente para o fuso horário de Brasília
+  // Extract YYYY-MM-DD from any format (ISO, plain date, Date.toString(), etc.)
+  // This avoids timezone-shift bugs when a date-only value is stored as UTC midnight
+  const m = s.match(/(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+
+  // Fallback for non-ISO formats (e.g. legacy strings)
+  const date = new Date(s);
+  if (isNaN(date.getTime())) return s;
   return new Intl.DateTimeFormat('pt-BR', {
     day: '2-digit', month: '2-digit', year: 'numeric'
   }).format(date);

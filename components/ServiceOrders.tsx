@@ -6,7 +6,7 @@ import {
   ArrowLeft, Filter, RefreshCw, ChevronLeft, ChevronRight, DollarSign
 } from 'lucide-react';
 
-const API_URL = `http://${window.location.hostname}:3001`;
+import { API_URL } from '../services/api';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface ServiceOrder {
@@ -257,7 +257,7 @@ const MultiPrintView: React.FC<{ orders: ServiceOrder[]; settings: any; onClose:
   return (
     <div className="fixed inset-0 z-[40] bg-slate-100 dark:bg-slate-900 overflow-y-auto print:bg-white print:overflow-visible print:static">
       <div className="print:hidden sticky top-0 left-0 right-0 h-20 bg-indigo-600 text-white px-8 flex items-center justify-between z-[50] shadow-2xl">
-        <div className="flex items-center gap-4 ml-72 lg:ml-72">
+        <div className="flex items-center gap-4 ml-0">
           <button onClick={onClose} className="p-2.5 bg-white/10 hover:bg-white/20 rounded-xl transition-colors">
             <ArrowLeft size={22} />
           </button>
@@ -280,7 +280,7 @@ const MultiPrintView: React.FC<{ orders: ServiceOrder[]; settings: any; onClose:
         </div>
       </div>
 
-      <div className="flex flex-col items-center py-12 px-4 ml-0 lg:ml-72 print:ml-0 print:p-0 print:block">
+      <div className="flex flex-col items-center py-12 px-4 ml-0 print:ml-0 print:p-0 print:block">
         <style>{`
           @media print {
             @page { 
@@ -372,7 +372,7 @@ const PrintView: React.FC<{ os: ServiceOrder; settings: any; onClose: () => void
   return (
     <div className="fixed inset-0 z-[40] bg-slate-100 dark:bg-slate-900 overflow-y-auto print:bg-white print:overflow-visible">
       <div className="print:hidden sticky top-0 left-0 right-0 h-20 bg-indigo-600 text-white px-8 flex items-center justify-between z-[50] shadow-2xl">
-        <div className="flex items-center gap-4 ml-72 lg:ml-72">
+        <div className="flex items-center gap-4 ml-0">
           <button onClick={onClose} className="p-2.5 bg-white/10 hover:bg-white/20 rounded-xl transition-colors">
             <ArrowLeft size={22} />
           </button>
@@ -391,7 +391,7 @@ const PrintView: React.FC<{ os: ServiceOrder; settings: any; onClose: () => void
         </div>
       </div>
 
-      <div className="flex flex-col items-center py-12 px-4 ml-0 lg:ml-72 print:ml-0 print:p-0">
+      <div className="flex flex-col items-center py-12 px-4 ml-0 print:ml-0 print:p-0">
         <style>{`
           @media print {
             @page { 
@@ -573,7 +573,7 @@ const ServiceOrders: React.FC = () => {
 
   useEffect(() => {
     load();
-    fetch(`http://${window.location.hostname}:3001/settings`).then(r => r.json()).then(d => setSettings(d));
+    fetch(`${API_URL}/settings`).then(r => r.json()).then(d => setSettings(d));
     api.getClients().then(setClients);
     api.getProducts().then(setProducts);
   }, []);
@@ -1731,86 +1731,77 @@ const ServiceOrders: React.FC = () => {
           </div>
 
           {paginatedOrders.map(os => (
-            <div 
-              key={os.id} 
-              className={`bg-white dark:bg-slate-800 rounded-2xl border ${selectedIds.includes(os.id) ? 'border-indigo-500 ring-2 ring-indigo-50 dark:ring-indigo-900/20' : 'border-slate-100 dark:border-slate-700'} shadow-sm hover:shadow-md transition-all overflow-hidden group`}
+            <div
+              key={os.id}
+              className={`bg-white dark:bg-slate-800 rounded-2xl border ${selectedIds.includes(os.id) ? 'border-indigo-500 ring-2 ring-indigo-50 dark:ring-indigo-900/20' : 'border-slate-100 dark:border-slate-700'} shadow-sm hover:shadow-md transition-all overflow-hidden`}
             >
-              <div className="flex items-start gap-4 p-5">
-                {/* Checkbox de Seleção */}
-                <div className="flex-shrink-0 pt-1">
-                  <input 
+              <div className="p-4">
+                <div className="flex items-start gap-3">
+                  {/* Checkbox */}
+                  <input
                     type="checkbox"
                     checked={selectedIds.includes(os.id)}
-                    onChange={() => {
-                      setSelectedIds(prev => 
-                        prev.includes(os.id) ? prev.filter(id => id !== os.id) : [...prev, os.id]
-                      );
-                    }}
-                    className="w-5 h-5 rounded-lg border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer transition-all"
+                    onChange={() => setSelectedIds(prev => prev.includes(os.id) ? prev.filter(id => id !== os.id) : [...prev, os.id])}
+                    className="mt-1 w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0"
                   />
-                </div>
 
-                {/* Número & Status */}
-                <div className="flex-shrink-0 min-w-[90px]">
-                  <div className="text-xs font-black text-indigo-600 dark:text-indigo-400 mb-1">{os.number}</div>
-                  <StatusBadge status={os.status} />
-                </div>
-
-                {/* Info */}
-                <div className="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  <div>
-                    <div className="flex items-center gap-1.5 text-xs text-slate-400 mb-0.5"><User size={11} /> Cliente</div>
-                    <div className="font-bold text-slate-800 dark:text-white text-sm truncate">{os.client_name}</div>
-                    {os.client_phone && <div className="text-xs text-slate-400 flex items-center gap-1"><Phone size={10} /> {os.client_phone}</div>}
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-1.5 text-xs text-slate-400 mb-0.5"><Wrench size={11} /> Equipamento</div>
-                    <div className="font-semibold text-slate-700 dark:text-slate-300 text-sm truncate">{os.equipment}</div>
-                    {(os.brand || os.model) && <div className="text-xs text-slate-400">{[os.brand, os.model].filter(Boolean).join(' · ')}</div>}
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-1.5 text-xs text-slate-400 mb-0.5"><Clock size={11} /> Criada em</div>
-                    <div className="font-semibold text-slate-700 dark:text-slate-300 text-sm">{new Date(os.created_at).toLocaleDateString('pt-BR')}</div>
-                    {os.estimated_date && <div className="text-xs text-slate-400">Entrada: {fmtDate(os.estimated_date)}</div>}
-                  </div>
-                </div>
-
-                {/* Valor */}
-                <div className="flex-shrink-0 text-right hidden sm:block">
-                  <div className="text-xs text-slate-400 mb-0.5">Total</div>
-                  <div className="font-black text-indigo-600 dark:text-indigo-400 text-lg">{fmt(os.total_cost || 0)}</div>
-                </div>
-
-                {/* Ações */}
-                <div className="flex-shrink-0 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <button onClick={() => setPrinting(os)} title="Imprimir OS" className="p-2 rounded-xl text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors">
-                    <Printer size={18} />
-                  </button>
-                  <button onClick={() => handlePrintReceipt(os)} title="Imprimir Recibo" className="p-2 rounded-xl text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors">
-                    <FileText size={18} />
-                  </button>
-                  
-                  {os.status !== 'CONCLUIDA' ? (
-                    <>
-                      <button onClick={() => openEdit(os)} title="Editar" className="p-2 rounded-xl text-slate-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20 transition-colors">
-                        <Edit2 size={18} />
-                      </button>
-                      <button onClick={() => handleDelete(os)} title="Excluir" className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/20 transition-colors">
-                        <Trash2 size={18} />
-                      </button>
-                    </>
-                  ) : (
-                    <div title="OS Concluída (Bloqueada)" className="p-2 text-slate-300">
-                      <X size={18} />
+                  <div className="flex-1 min-w-0">
+                    {/* Linha 1: número + status + total */}
+                    <div className="flex items-center gap-2 flex-wrap mb-1.5">
+                      <span className="text-xs font-black text-indigo-600 dark:text-indigo-400">{os.number}</span>
+                      <StatusBadge status={os.status} />
+                      <span className="ml-auto font-black text-indigo-600 dark:text-indigo-400 text-base leading-none">{fmt(os.total_cost || 0)}</span>
                     </div>
-                  )}
+
+                    {/* Linha 2: cliente + equipamento lado a lado no sm+ */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 mb-2">
+                      <div>
+                        <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wide flex items-center gap-1 mb-0.5"><User size={10}/> Cliente</p>
+                        <p className="font-bold text-slate-800 dark:text-white text-sm truncate">{os.client_name}</p>
+                        {os.client_phone && <p className="text-xs text-slate-400 flex items-center gap-1"><Phone size={10}/> {os.client_phone}</p>}
+                      </div>
+                      <div>
+                        <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wide flex items-center gap-1 mb-0.5"><Wrench size={10}/> Equipamento</p>
+                        <p className="font-semibold text-slate-700 dark:text-slate-300 text-sm truncate">{os.equipment}</p>
+                        {(os.brand || os.model) && <p className="text-xs text-slate-400">{[os.brand, os.model].filter(Boolean).join(' · ')}</p>}
+                      </div>
+                    </div>
+
+                    {/* Linha 3: data + ações (sempre visíveis) */}
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs text-slate-400 flex items-center gap-1 shrink-0">
+                        <Clock size={10}/> {new Date(os.created_at).toLocaleDateString('pt-BR')}
+                        {os.estimated_date && <span className="hidden sm:inline ml-1">· Entrada: {fmtDate(os.estimated_date)}</span>}
+                      </p>
+                      <div className="flex items-center gap-0.5 shrink-0">
+                        <button onClick={() => setPrinting(os)} title="Imprimir OS" className="p-1.5 sm:p-2 rounded-xl text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors">
+                          <Printer size={15} />
+                        </button>
+                        <button onClick={() => handlePrintReceipt(os)} title="Imprimir Recibo" className="p-1.5 sm:p-2 rounded-xl text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors">
+                          <FileText size={15} />
+                        </button>
+                        {os.status !== 'CONCLUIDA' ? (
+                          <>
+                            <button onClick={() => openEdit(os)} title="Editar" className="p-1.5 sm:p-2 rounded-xl text-slate-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20 transition-colors">
+                              <Edit2 size={15} />
+                            </button>
+                            <button onClick={() => handleDelete(os)} title="Excluir" className="p-1.5 sm:p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/20 transition-colors">
+                              <Trash2 size={15} />
+                            </button>
+                          </>
+                        ) : (
+                          <div className="p-1.5 text-slate-200"><X size={15} /></div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              {/* Problema resumo */}
+              {/* Defeito resumo */}
               {os.problem_description && (
-                <div className="px-5 pb-4 pt-0">
-                  <p className="text-xs text-slate-400 line-clamp-1 bg-slate-50 dark:bg-slate-700/50 rounded-xl px-3 py-2">
+                <div className="px-4 pb-3 border-t border-slate-50 dark:border-slate-700/50">
+                  <p className="text-xs text-slate-400 line-clamp-1 bg-slate-50 dark:bg-slate-700/50 rounded-xl px-3 py-2 mt-2">
                     <span className="font-bold text-slate-500">Defeito:</span> {os.problem_description}
                   </p>
                 </div>

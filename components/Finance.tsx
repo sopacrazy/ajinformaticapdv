@@ -72,11 +72,12 @@ const Finance: React.FC<FinanceProps> = ({ showValues }) => {
   const [itemsPerPage] = useState(10);
   const [currentPage, setCurrentPage] = useState(1);
   const [dateFilter, setDateFilter] = useState<'TODAY' | 'ALL'>('TODAY');
+  const [clientFilter, setClientFilter] = useState('');
 
   const filteredRecords = records.filter(r => {
     const typeMatch = filter === 'ALL' || r.type === filter;
     const statusMatch = statusFilter === 'ALL' || r.status === (statusFilter === 'PAID' ? FinanceStatus.PAID : FinanceStatus.PENDING);
-    
+
     let dateMatch = true;
     if (dateFilter === 'TODAY') {
       const today = getTodayStr();
@@ -84,7 +85,9 @@ const Finance: React.FC<FinanceProps> = ({ showValues }) => {
       dateMatch = recordDate === today;
     }
 
-    return typeMatch && statusMatch && dateMatch;
+    const clientMatch = !clientFilter.trim() || r.description.toLowerCase().includes(clientFilter.toLowerCase().trim());
+
+    return typeMatch && statusMatch && dateMatch && clientMatch;
   });
 
   const totalPages = Math.ceil(filteredRecords.length / itemsPerPage);
@@ -106,7 +109,7 @@ const Finance: React.FC<FinanceProps> = ({ showValues }) => {
   // Reset page when filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [filter, statusFilter, dateFilter]);
+  }, [filter, statusFilter, dateFilter, clientFilter]);
 
   const handleAddEntry = async (status: FinanceStatus = FinanceStatus.PENDING) => {
     if (!newEntry.description || !newEntry.amount) return;
@@ -283,9 +286,29 @@ const Finance: React.FC<FinanceProps> = ({ showValues }) => {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 text-sm font-semibold text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-slate-700 px-4 py-2 rounded-lg ml-auto xl:ml-0">
-            <Calendar size={18} className="text-indigo-500" />
-            <span>{dateFilter === 'TODAY' ? 'Movimento do Dia' : 'Todos os Registros'}</span>
+          <div className="flex items-center gap-3 ml-auto xl:ml-0 flex-wrap">
+            <div className="relative">
+              <User size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              <input
+                type="text"
+                placeholder="Buscar por cliente..."
+                value={clientFilter}
+                onChange={e => setClientFilter(e.target.value)}
+                className="pl-8 pr-8 py-2 text-sm font-medium bg-gray-50 dark:bg-slate-700 border border-gray-200 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-200 outline-none focus:ring-2 focus:ring-indigo-400 w-52"
+              />
+              {clientFilter && (
+                <button
+                  onClick={() => setClientFilter('')}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </div>
+            <div className="flex items-center gap-2 text-sm font-semibold text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-slate-700 px-4 py-2 rounded-lg">
+              <Calendar size={18} className="text-indigo-500" />
+              <span>{dateFilter === 'TODAY' ? 'Movimento do Dia' : 'Todos os Registros'}</span>
+            </div>
           </div>
         </div>
 
