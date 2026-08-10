@@ -674,8 +674,8 @@ app.get('/settings', async (req, res) => {
         } else {
             // Defaults
             res.json({ 
-                companyName: 'Aj Informatica', 
-                logoUrl: '/logo.png',
+                companyName: 'Aj Informatica',
+                logoUrl: 'logo.png',
                 pixKey: '08.859.294/0001-13',
                 pixFavorecido: 'Aj Informatica',
                 signatureName: 'Aj Informatica',
