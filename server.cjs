@@ -4,7 +4,7 @@ const db = require('./db.cjs');
 const { supabase } = db;
 
 const app = express();
-const PORT = process.env.PORT || 3002;
+const PORT = process.env.PORT || 3001;
 
 app.use(cors());
 app.use(express.json({ limit: '50mb' }));
@@ -1533,8 +1533,14 @@ app.get('/reports/client-movement', async (req, res) => {
     }
 });
 
-app.listen(PORT, () => {
+// Mantém uma referência explícita ao servidor para garantir que o processo
+// permaneça ativo quando executado diretamente com `node server.cjs`.
+const httpServer = app.listen(PORT, '0.0.0.0', () => {
     console.log(`Backend Server running on http://localhost:${PORT}`);
+});
+
+httpServer.on('error', (err) => {
+    console.error(`Backend error on port ${PORT}:`, err.message);
 });
 
 

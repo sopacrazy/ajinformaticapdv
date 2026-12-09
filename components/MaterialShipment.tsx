@@ -187,25 +187,12 @@ const MaterialShipment: React.FC = () => {
       </tr>`;
     }).join('');
 
-    const buildRows2 = () => items.map((item: any) => {
-      const uPrice = useSalePrice ? (item.sale_price || item.salePrice || 0) : (item.unit_price || item.costPrice || 0);
-      return `<tr>
-        <td>${item.name}</td>
-        <td style="text-align:center;">${item.quantity}</td>
-        ${showValuesInPrint ? `<td style="text-align:right;font-weight:800;">R$ ${(item.quantity * uPrice).toFixed(2)}</td>` : ''}
-      </tr>`;
-    }).join('');
-
     const totalHtml = showValuesInPrint
       ? `<div style="text-align:right;margin-top:8px;"><span style="font-size:8pt;font-weight:900;color:#64748b;text-transform:uppercase;display:block;margin-bottom:2px;">Total Geral</span><span style="font-size:18pt;font-weight:900;color:#1e293b;">R$ ${totalValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span></div>`
       : '';
 
     const obsHtml = shipmentNotes
       ? `<div style="background:#f8fafc;border-radius:6px;padding:6px 10px;margin-bottom:4mm;"><div style="font-size:7pt;font-weight:900;color:#94a3b8;text-transform:uppercase;margin-bottom:2px;">Observações</div><div style="font-size:8.5pt;font-weight:600;color:#475569;font-style:italic;white-space:pre-wrap;">${shipmentNotes}</div></div>`
-      : '';
-
-    const obsInternalHtml = shipmentNotes
-      ? `<div style="background:#f8fafc;border-radius:6px;padding:6px 10px;margin-bottom:4mm;"><div style="font-size:7pt;font-weight:900;color:#94a3b8;text-transform:uppercase;margin-bottom:2px;">Observações Internas</div><div style="font-size:8.5pt;font-weight:600;color:#475569;font-style:italic;">${shipmentNotes}</div></div>`
       : '';
 
     const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
@@ -262,23 +249,25 @@ const MaterialShipment: React.FC = () => {
       <span class="via-tag">2ª Via — Empresa</span>
       <div class="header">
         <div>${logoHtml}</div>
-        <div style="text-align:right;"><div class="label">Protocolo de Saída</div><div class="value">${protocolId}</div></div>
+        <div style="text-align:right;"><div class="label">Data da Saída</div><div class="value">${dateStr} ${timeStr}</div></div>
       </div>
       <div class="client-box">
         <div>
           <div class="client-name">${clientName}</div>
+          ${shipmentNotes ? `<div class="client-sub">Contém Observações</div>` : ''}
           <div class="client-sub">Protocolo: ${protocolId}</div>
         </div>
+        <div style="text-align:right;"><div class="label">Data/Hora</div><div class="value">${dateStr}, ${timeStr}</div></div>
       </div>
       <table>
         <thead><tr>
           <th style="text-align:left;">Produto</th>
           <th style="text-align:center;">Quant.</th>
-          ${showValuesInPrint ? '<th style="text-align:right;">Total</th>' : ''}
+          ${showValuesInPrint ? '<th style="text-align:right;">Valor un.</th><th style="text-align:right;">Total</th>' : ''}
         </tr></thead>
-        <tbody>${buildRows2()}</tbody>
+        <tbody>${buildRows1()}</tbody>
       </table>
-      ${obsInternalHtml}
+      ${obsHtml}
       ${totalHtml}
       <div class="signatures">
         <div class="sig-block">Recebimento / Empresa<br/><br/>DATA: ___/___/___</div>
@@ -822,30 +811,37 @@ const MaterialShipment: React.FC = () => {
                   <div className="absolute top-0 right-0 text-[10px] font-bold text-slate-300 uppercase tracking-[0.4em] no-print">Via da Empresa</div>
                   
                   <div className="flex justify-between items-start">
-                     <div className="flex items-center gap-4">
+                     <div className="flex items-center gap-6">
                        {settings.logoUrl && !settings.logoUrl.startsWith('icon:') ? (
                          <img src={settings.logoUrl} alt="Logo" style={{ width: '180px', height: 'auto', maxHeight: '50px', objectFit: 'contain' }} />
                        ) : (
-                         <div className="w-10 h-10 bg-slate-100 rounded-xl flex items-center justify-center text-indigo-600">
-                           <Package size={20} />
+                         <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center text-indigo-600">
+                           <Package size={32} />
                          </div>
                        )}
                        {(!settings.logoUrl || settings.logoUrl.startsWith('icon:')) && (
                          <div>
-                           <h4 className="text-lg font-black uppercase text-slate-800 print:text-base">{settings.companyName || 'Nossa Empresa'}</h4>
-                           <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest print:text-[8px]">Via do Almoxarifado</p>
+                           <h4 className="text-lg font-black uppercase text-indigo-600 print:text-base">{settings.companyName || 'Nossa Empresa'}</h4>
+                           <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest print:text-[8px]">Resumo de Expedição</p>
                          </div>
                        )}
                      </div>
                     <div className="text-right">
-                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Protocolo de Saída</p>
-                      <p className="text-sm font-black">{selectedShipment?.id || shipmentId}</p>
+                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Data da Saída</p>
+                      <p className="text-sm font-black">{new Date(selectedShipment?.created_at || Date.now()).toLocaleDateString('pt-BR')} {new Date(selectedShipment?.created_at || Date.now()).toLocaleTimeString('pt-BR')}</p>
                     </div>
                   </div>
 
-                  <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 mt-2 print:p-2">
-                      <h4 className="text-[10px] font-black uppercase text-slate-800">{selectedShipment?.client_name || selectedClient?.name}</h4>
-                      <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wide">Protocolo: {selectedShipment?.id || shipmentId}</p>
+                  <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 flex justify-between items-center mt-4 print:mt-2 print:p-3">
+                    <div>
+                      <h4 className="text-xs font-black uppercase text-slate-800 print:text-[10px]">{selectedShipment?.client_name || selectedClient?.name}</h4>
+                      <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wide print:text-[8px]">{selectedShipment?.notes ? 'Contém Observações' : (selectedClient?.address || 'Endereço não informado')}</p>
+                      <p className="text-[9px] font-bold text-slate-400 mt-0.5 uppercase print:text-[8px]">Protocolo: {selectedShipment?.id || shipmentId}</p>
+                    </div>
+                    <div className="text-right">
+                       <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest print:text-[8px]">Data/Hora</p>
+                       <p className="text-xs font-black print:text-[10px]">{new Date(selectedShipment?.created_at || Date.now()).toLocaleString('pt-BR')}</p>
+                    </div>
                   </div>
 
                   <table className="w-full border-t border-b border-slate-100 mt-2">
@@ -853,6 +849,7 @@ const MaterialShipment: React.FC = () => {
                        <tr className="text-[9px] font-black uppercase text-slate-400 print:text-[8px]">
                          <th className="py-2 text-left">Produto</th>
                          <th className="py-2 text-center">Quant.</th>
+                         {showValuesInPrint && <th className="py-2 text-right">Valor un.</th>}
                          {showValuesInPrint && <th className="py-2 text-right">Total</th>}
                        </tr>
                     </thead>
@@ -861,6 +858,7 @@ const MaterialShipment: React.FC = () => {
                          <tr key={item.id} className="text-[10px] font-bold text-slate-700 print:text-[9px]">
                            <td className="py-2 uppercase">{item.name}</td>
                            <td className="py-2 text-center">{item.quantity}</td>
+                           {showValuesInPrint && <td className="py-2 text-right">R$ {(item.unit_price || item.costPrice || 0).toFixed(2)}</td>}
                            {showValuesInPrint && <td className="py-2 text-right font-black">R$ {(item.quantity * (item.unit_price || item.costPrice || 0)).toFixed(2)}</td>}
                          </tr>
                       ))}
@@ -869,13 +867,13 @@ const MaterialShipment: React.FC = () => {
 
                    <div className="grid grid-cols-2 gap-4 items-end mt-2">
                      <div className="p-3 bg-slate-50 rounded-xl min-h-[40px] print:p-2">
-                        <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-1">Observações Internas</p>
-                        <p className="text-[9px] font-bold text-slate-600 italic print:text-[8px]">{selectedShipment?.notes || notes || 'N/A'}</p>
+                        <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-1">Observações</p>
+                        <p className="text-[9px] font-bold text-slate-600 italic whitespace-pre-wrap print:text-[8px] leading-tight">{selectedShipment?.notes || notes || 'Sem observações adicionais.'}</p>
                      </div>
                      {showValuesInPrint && (
                        <div className="text-right">
-                          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Total</p>
-                          <p className="text-xl font-black text-slate-900 tracking-tighter print:text-lg">R$ {(selectedShipment?.total || calculateTotal()).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Total Geral</p>
+                          <p className="text-2xl font-black text-slate-900 tracking-tighter print:text-xl">R$ {(selectedShipment?.total || calculateTotal()).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                        </div>
                      )}
                    </div>

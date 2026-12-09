@@ -27,7 +27,7 @@ export const API_URL = isNativeApp
     ? "/api"
     : isElectron
       ? `http://localhost:3001`
-      : `http://${window.location.hostname}:3002`;
+      : `http://${window.location.hostname}:3001`;
 
 export const api = {
   // ... (rest of the api methods remain the same)
