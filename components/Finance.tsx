@@ -317,6 +317,7 @@ const Finance: React.FC<FinanceProps> = ({ showValues }) => {
             <thead>
               <tr className="bg-gray-50/50 dark:bg-gray-900/50 text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-[0.1em]">
                 <th className="px-8 py-4">Descrição / Categoria</th>
+                <th className="px-8 py-4">Emissão</th>
                 <th className="px-8 py-4">Vencimento</th>
                 <th className="px-8 py-4">Valor</th>
                 <th className="px-8 py-4 text-center">Status</th>
@@ -340,6 +341,9 @@ const Finance: React.FC<FinanceProps> = ({ showValues }) => {
                         <p className="text-xs text-gray-400 font-medium">{r.type === FinanceType.RECEIVABLE ? 'Entrada' : 'Saída'}</p>
                       </div>
                     </div>
+                  </td>
+                  <td className="px-8 py-5 text-sm font-medium text-gray-500 dark:text-gray-400">
+                    {r.createdAt ? formatLocalDate(r.createdAt) : '—'}
                   </td>
                   <td className="px-8 py-5 text-sm font-medium text-gray-500 dark:text-gray-400">
                     {formatLocalDate(r.dueDate)}
