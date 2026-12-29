@@ -1146,6 +1146,7 @@ const Reports: React.FC = () => {
                       <th className="px-4 py-2 print:px-2 print:py-1">Descrição / Item</th>
                       <th className="px-4 py-2 print:px-2 print:py-1">OBS</th>
                       <th className="px-4 py-2 print:px-2 print:py-1 text-center">Referência</th>
+                      <th className="px-4 py-2 print:px-2 print:py-1 text-center">Pagamento</th>
                       <th className="px-4 py-2 print:px-2 print:py-1 text-right">Valor</th>
                       <th className="px-4 py-2 print:px-2 print:py-1 text-center print:hidden">Ações</th>
                     </tr>
@@ -1193,6 +1194,19 @@ const Reports: React.FC = () => {
                             })()}
                           </td>
                           <td className="px-4 py-2 print:px-2 print:py-1 text-center text-[9px] font-bold text-slate-400">{m.id}</td>
+                          <td className="px-4 py-2 print:px-2 print:py-1 text-center">
+                            {m.payment_status === 'N/A' ? (
+                              <span className="text-[9px] font-bold text-slate-300">—</span>
+                            ) : m.payment_status === 'PAGO' ? (
+                              <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400">PAGO</span>
+                            ) : m.payment_status === 'PARCIAL' ? (
+                              <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">PARCIAL</span>
+                            ) : m.payment_status === 'PENDENTE' ? (
+                              <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">PENDENTE</span>
+                            ) : (
+                              <span className="text-[9px] font-bold text-slate-300">—</span>
+                            )}
+                          </td>
                           <td className="px-4 py-2 print:px-2 print:py-1 text-right font-black text-slate-900 dark:text-white print:text-black">
                             {(() => {
                               if (m.source === 'EXPEDIÇÃO' && m.details?.items) {

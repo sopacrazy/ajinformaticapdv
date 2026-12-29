@@ -1487,22 +1487,49 @@ app.get('/reports/client-movement', async (req, res) => {
             qOS = qOS.gte('created_at', start).lte('created_at', end);
         }
 
-        const [{ data: transactions }, { data: shipments }, { data: os }] = await Promise.all([
+        const [{ data: transactions }, { data: shipments }, { data: os }, { data: financeRecords }] = await Promise.all([
             qSales.order('created_at', { ascending: false }),
             qShipments.order('created_at', { ascending: false }),
-            qOS.order('created_at', { ascending: false })
+            qOS.order('created_at', { ascending: false }),
+            supabase.from('finance_records').select('id, transaction_id, description, status, amount').eq('is_deleted', 0).eq('type', 'RECEIVABLE')
         ]);
+
+        // Mapas de status financeiro
+        const saleFinanceMap = {};
+        const osFinanceMap = {};
+        (financeRecords || []).forEach(f => {
+            if (f.transaction_id) {
+                if (!saleFinanceMap[f.transaction_id]) saleFinanceMap[f.transaction_id] = [];
+                saleFinanceMap[f.transaction_id].push(f.status);
+            } else if (f.description) {
+                const osMatch = f.description.match(/OS #(\d+)/);
+                if (osMatch) {
+                    const osNum = osMatch[1];
+                    if (!osFinanceMap[osNum]) osFinanceMap[osNum] = [];
+                    osFinanceMap[osNum].push(f.status);
+                }
+            }
+        });
+
+        const resolvePaymentStatus = (statuses) => {
+            if (!statuses || statuses.length === 0) return 'SEM REGISTRO';
+            if (statuses.every(s => s === 'PAID')) return 'PAGO';
+            if (statuses.some(s => s === 'PAID')) return 'PARCIAL';
+            return 'PENDENTE';
+        };
 
         // Filtrar e mapear os resultados
         const salesMapped = (transactions || []).map(s => ({
             ...s,
             source: 'VENDA',
+            payment_status: resolvePaymentStatus(saleFinanceMap[s.id]),
             details: { ...s }
         }));
 
         const shipmentsMapped = (shipments || []).map(s => ({
             ...s,
             source: 'EXPEDIÇÃO',
+            payment_status: 'N/A',
             product_name: `Saída Material: ${s.notes ? s.notes.substring(0, 30) + '...' : 'N/A'}`,
             quantity: 1,
             details: {
@@ -1516,6 +1543,7 @@ app.get('/reports/client-movement', async (req, res) => {
             source: 'OS',
             id: `OS-${o.number}`,
             os_db_id: o.id,
+            payment_status: resolvePaymentStatus(osFinanceMap[String(o.number).padStart(6, '0')] || osFinanceMap[String(o.number)]),
             product_name: `${o.equipment} - ${o.service_description || o.problem_description || 'N/A'}`,
             quantity: 1,
             total: o.total_cost,
