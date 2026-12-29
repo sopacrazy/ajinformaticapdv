@@ -40,6 +40,7 @@ const Reports: React.FC = () => {
   const [settings, setSettings] = useState<any>({});
   const [inventoryFilter, setInventoryFilter] = useState<'ALL' | 'LOW'>('ALL');
   const [expenseCategoryFilter, setExpenseCategoryFilter] = useState<string>('ALL');
+  const [clientStatusFilter, setClientStatusFilter] = useState<string>('ALL');
   const [showCost, setShowCost] = useState(true);
   const [showCostInClientReport, setShowCostInClientReport] = useState(false);
 
@@ -801,6 +802,24 @@ const Reports: React.FC = () => {
              </div>
            )}
 
+           {reportType === 'CLIENT' && (
+             <div className="space-y-1 flex-1 min-w-[140px]">
+               <label className="text-xs font-bold text-slate-400 uppercase">Filtrar por Status</label>
+               <select
+                 value={clientStatusFilter}
+                 onChange={e => setClientStatusFilter(e.target.value)}
+                 className="block w-full px-3 py-2 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-bold text-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500"
+               >
+                 <option value="ALL">Todos</option>
+                 <option value="VENDA">Vendas</option>
+                 <option value="OS">Ordens de Serviço</option>
+                 <option value="EXPEDIÇÃO">Expedições</option>
+                 <option value="PAGO">Pago</option>
+                 <option value="PENDENTE">Pendente</option>
+                 <option value="PARCIAL">Parcial</option>
+               </select>
+             </div>
+           )}
            <button
             onClick={handlePrint}
             className="w-full sm:w-auto sm:ml-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold flex items-center justify-center gap-2 transition-all shadow-lg shadow-indigo-200 dark:shadow-none"
@@ -1146,18 +1165,36 @@ const Reports: React.FC = () => {
                       <th className="px-4 py-2 print:px-2 print:py-1">Descrição / Item</th>
                       <th className="px-4 py-2 print:px-2 print:py-1">OBS</th>
                       <th className="px-4 py-2 print:px-2 print:py-1 text-center">Referência</th>
-                      <th className="px-4 py-2 print:px-2 print:py-1 text-center">Pagamento</th>
+                      <th className="px-4 py-2 print:px-2 print:py-1 text-center print:hidden">Status</th>
                       <th className="px-4 py-2 print:px-2 print:py-1 text-right">Valor</th>
                       <th className="px-4 py-2 print:px-2 print:py-1 text-center print:hidden">Ações</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-700 print:divide-black text-[11px] print:text-[10px]">
-                    {clientMovement.length === 0 ? (
+                    {clientMovement.filter(m => {
+                      if (clientStatusFilter === 'ALL') return true;
+                      if (clientStatusFilter === 'VENDA') return m.source === 'VENDA';
+                      if (clientStatusFilter === 'OS') return m.source === 'OS';
+                      if (clientStatusFilter === 'EXPEDIÇÃO') return m.source === 'EXPEDIÇÃO';
+                      if (clientStatusFilter === 'PAGO') return m.payment_status === 'PAGO' || m.os_status_resolved === 'PAGO';
+                      if (clientStatusFilter === 'PENDENTE') return m.payment_status === 'PENDENTE' || m.os_status_resolved === 'PENDENTE';
+                      if (clientStatusFilter === 'PARCIAL') return m.payment_status === 'PARCIAL';
+                      return true;
+                    }).length === 0 ? (
                       <tr>
                         <td colSpan={6} className="px-4 py-8 text-center text-slate-400 italic">Nenhum registro encontrado para este cliente.</td>
                       </tr>
                     ) : (
-                      clientMovement.map((m, idx) => (
+                      clientMovement.filter(m => {
+                        if (clientStatusFilter === 'ALL') return true;
+                        if (clientStatusFilter === 'VENDA') return m.source === 'VENDA';
+                        if (clientStatusFilter === 'OS') return m.source === 'OS';
+                        if (clientStatusFilter === 'EXPEDIÇÃO') return m.source === 'EXPEDIÇÃO';
+                        if (clientStatusFilter === 'PAGO') return m.payment_status === 'PAGO';
+                        if (clientStatusFilter === 'PENDENTE') return m.payment_status === 'PENDENTE';
+                        if (clientStatusFilter === 'PARCIAL') return m.payment_status === 'PARCIAL';
+                        return true;
+                      }).map((m, idx) => (
                         <tr key={idx} className="text-slate-700 dark:text-slate-300 print:text-black hover:bg-slate-50 dark:hover:bg-slate-700/50">
                           <td className="px-4 py-2 print:px-2 print:py-1 whitespace-nowrap">
                             <span className="print:hidden">{formatLocalDate(m.created_at)} {formatLocalTime(m.created_at)}</span>
@@ -1194,15 +1231,32 @@ const Reports: React.FC = () => {
                             })()}
                           </td>
                           <td className="px-4 py-2 print:px-2 print:py-1 text-center text-[9px] font-bold text-slate-400">{m.id}</td>
-                          <td className="px-4 py-2 print:px-2 print:py-1 text-center">
-                            {m.payment_status === 'N/A' ? (
+                          <td className="px-4 py-2 print:px-2 print:py-1 text-center print:hidden">
+                            {m.source === 'OS' ? (() => {
+                              const OS_STATUS_LABELS: Record<string, string> = {
+                                ABERTA: 'Aberta', EM_ANDAMENTO: 'Em Andamento',
+                                AGUARDANDO_PECA: 'Ag. Peça', CONCLUIDA_PENDENTE: 'Conc. / Pendente',
+                                CONCLUIDA: 'Concluída', ENTREGUE: 'Entregue', CANCELADA: 'Cancelada',
+                              };
+                              const OS_STATUS_COLORS: Record<string, string> = {
+                                ABERTA: 'bg-slate-100 text-slate-600',
+                                EM_ANDAMENTO: 'bg-blue-100 text-blue-700',
+                                AGUARDANDO_PECA: 'bg-orange-100 text-orange-700',
+                                CONCLUIDA_PENDENTE: 'bg-yellow-100 text-yellow-700',
+                                CONCLUIDA: 'bg-emerald-100 text-emerald-700',
+                                ENTREGUE: 'bg-green-100 text-green-800',
+                                CANCELADA: 'bg-red-100 text-red-700',
+                              };
+                              const st = m.details?.status || m.status || '';
+                              return <span className={`px-2 py-0.5 rounded-full text-[9px] font-black ${OS_STATUS_COLORS[st] || 'bg-slate-100 text-slate-500'}`}>{OS_STATUS_LABELS[st] || st || '—'}</span>;
+                            })() : m.payment_status === 'N/A' || !m.payment_status ? (
                               <span className="text-[9px] font-bold text-slate-300">—</span>
                             ) : m.payment_status === 'PAGO' ? (
-                              <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400">PAGO</span>
+                              <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-emerald-100 text-emerald-700">PAGO</span>
                             ) : m.payment_status === 'PARCIAL' ? (
-                              <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">PARCIAL</span>
+                              <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-blue-100 text-blue-700">PARCIAL</span>
                             ) : m.payment_status === 'PENDENTE' ? (
-                              <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">PENDENTE</span>
+                              <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-amber-100 text-amber-700">PENDENTE</span>
                             ) : (
                               <span className="text-[9px] font-bold text-slate-300">—</span>
                             )}
